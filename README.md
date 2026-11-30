@@ -225,7 +225,7 @@ Implemented: login, short-lived JWT access tokens (kept in memory by the dashboa
 
 Registration is admin-only, so create the first admin from the `backend/` folder with `uv run python -m scripts.create_admin`.
 
-**Current limitation:** during development, the dashboard and device-management endpoints are not protected. The `CurrentUser` and `AdminUser` guards exist but are switched off for now (the login page is built, and enabling them is the next step), and the device endpoints are public by design. Do not expose the backend to untrusted networks yet. Per-device authentication is on the roadmap.
+**Access control:** the dashboard endpoints require a login, and creating or deleting devices and registering users require an admin. The two IoT endpoints, `POST /api/sensors/register` and `POST /api/measurements`, are public on purpose because the ESP32 and the simulator have no login. **Current limitation:** anyone who can reach the backend can therefore write sensor data, so do not expose it to untrusted networks yet. Per-device authentication is on the roadmap.
 
 Other safeguards: secrets live in gitignored files, the app refuses to start without a `SECRET_KEY`, and PostgreSQL and Adminer only listen on `localhost`.
 
@@ -341,11 +341,11 @@ iot-monitoring-system/
 - [x] Device page: latest value of every metric and live graphs of recent measurements for each sensor
 - [x] Time range selection for the charts (15 minutes to 30 days), backed by an averaging endpoint so long ranges are not cut off
 - [x] Login page with refresh tokens, protected dashboard routes, logout, and admin-only registration
+- [x] Authentication guards on the web and admin endpoints (the IoT endpoints stay public)
 
 **Next**
 
 - [ ] Delete devices from the dashboard (the API endpoint exists)
-- [ ] Enable the authentication guards on the API and admin-only device management
 - [ ] Device authentication and secure device provisioning
 - [ ] Real sensors (DHT22, HC-SR04, PIR)
 
