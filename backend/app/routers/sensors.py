@@ -3,6 +3,7 @@ from datetime import datetime
 from fastapi import APIRouter, HTTPException, Query
 
 from app.dependencies import DbSession
+from app.security.dependencies import CurrentUser
 from app.schemas.measurement import MeasurementResponse, MeasurementBucketResponse
 from app.schemas.sensor import SensorRegister, SensorRegisterResponse, SensorResponse
 from app.services import sensor_service
@@ -19,6 +20,7 @@ router = APIRouter(
 def get_latest_sensor_measurements(
     sensor_uid: str,
     db: DbSession,
+    current_user: CurrentUser
 ):
     sensor = sensor_service.get_sensor_by_uid(
         db,
@@ -44,6 +46,7 @@ def get_latest_sensor_measurements(
 def get_sensor_measurements(
     sensor_uid: str,
     db: DbSession,
+    current_user: CurrentUser,
     limit: int = Query(
         default=100,
         ge=1,
@@ -87,6 +90,7 @@ def get_sensor_measurements(
 def get_sensor_measurement_buckets(
     sensor_uid: str,
     db: DbSession,
+    current_user: CurrentUser,
     start: datetime,
     end: datetime | None = None,
     max_points: int = Query(
@@ -103,7 +107,7 @@ def get_sensor_measurement_buckets(
         max_points=max_points,
     )
 
-
+# Public on purpose: used by the ESP32 and the simulator
 @router.post(
     "/register",
     response_model=SensorRegisterResponse
@@ -132,7 +136,9 @@ def register_sensor(
     "",
     response_model=list[SensorResponse]
 )
-def get_sensors(db: DbSession):
-
+def get_sensors(
+    db: DbSession,
+    current_user: CurrentUser
+    ):
     return sensor_service.get_sensors(db)
 

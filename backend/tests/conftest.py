@@ -12,6 +12,20 @@ from sqlalchemy.orm import sessionmaker
 from app import models  # noqa: F401  (registers tables on Base.metadata)
 from app.database import DATABASE_URL, Base, get_db
 from app.main import app
+from app.schemas.user import UserCreateRequest
+from app.services import user_service
+
+ADMIN = {
+    "username": "boss",
+    "email": "boss@example.com",
+    "password": "admin-password-123",
+}
+
+NORMAL_USER = {
+    "username": "alice",
+    "email": "alice@example.com",
+    "password": "correct-horse-battery",
+}
 
 
 def get_test_database_url() -> URL:
@@ -114,7 +128,36 @@ def client(session_factory):
 
 
 @pytest.fixture
-def device(client):
+def admin_headers(client, db):
+    """Authorization header of an admin user, for endpoints that need a login."""
+    user_service.create_user(db, UserCreateRequest(**ADMIN), role="admin")
+
+    response = client.post(
+        "/api/auth/login",
+        data={"username": ADMIN["username"], "password": ADMIN["password"]},
+    )
+
+    return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+
+@pytest.fixture
+def user_headers(client, db):
+    """Authorization header of a normal (non-admin) user."""
+    user_service.create_user(db, UserCreateRequest(**NORMAL_USER))
+
+    response = client.post(
+        "/api/auth/login",
+        data={
+            "username": NORMAL_USER["username"],
+            "password": NORMAL_USER["password"],
+        },
+    )
+
+    return {"Authorization": f"Bearer {response.json()['access_token']}"}
+
+
+@pytest.fixture
+def device(client, admin_headers):
     response = client.post(
         "/api/devices",
         json={
@@ -122,6 +165,7 @@ def device(client):
             "name": "Test device",
             "location": "Lab",
         },
+        headers=admin_headers,
     )
     assert response.status_code == 201
 

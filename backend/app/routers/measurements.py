@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Query
 
 from app.dependencies import DbSession
+from app.security.dependencies import CurrentUser
 from app.schemas.measurement import (
     MeasurementResponse,
     MeasurementsCreate,
@@ -20,6 +21,7 @@ router = APIRouter(
 )
 def get_measurements(
     db: DbSession,
+    current_user: CurrentUser,
     limit: int = Query(
         default=100,
         ge=1,
@@ -32,7 +34,7 @@ def get_measurements(
         limit,
     )
 
-
+# Public on purpose: used by the ESP32 and the simulator
 @router.post(
     "",
     response_model=MeasurementsCreateResponse
