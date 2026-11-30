@@ -17,13 +17,6 @@ USER = {
     "password": "correct-horse-battery",
 }
 
-ADMIN = {
-    "username": "boss",
-    "email": "boss@example.com",
-    "password": "admin-password-123",
-}
-
-
 def register(client, headers=None, **overrides):
     return client.post(
         "/api/auth/register",
@@ -43,13 +36,6 @@ def auth_headers(client, username, password):
     token = login(client, username, password).json()["access_token"]
 
     return {"Authorization": f"Bearer {token}"}
-
-
-@pytest.fixture
-def admin_headers(client, db):
-    user_service.create_user(db, UserCreateRequest(**ADMIN), role="admin")
-
-    return auth_headers(client, ADMIN["username"], ADMIN["password"])
 
 
 def test_register_returns_user_without_password(client, admin_headers):
