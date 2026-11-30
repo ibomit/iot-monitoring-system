@@ -11,6 +11,7 @@ import type {
 
 let accessToken: string | null = null;
 let refreshPromise: Promise<boolean> | null = null;
+export const AUTH_EXPIRED_EVENT = "auth:expired"; 
 
 const API_BASE_URL: string = (
   import.meta.env.VITE_API_URL ?? "http://localhost:8000"
@@ -45,8 +46,10 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
   const refreshed = await refreshSession();
 
   // Not logged in any more: hand the 401 back to the caller.
-  if (!refreshed) return response;
-
+  if (!refreshed) {
+    window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
+    return response;
+  }
   // Try once more. send() reads the new accessToken.
   return send();
 }
