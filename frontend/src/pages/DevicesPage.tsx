@@ -226,7 +226,7 @@ function Devices() {
               <DialogTrigger
                 render={
                   <Button>
-                    <Plus /> Add device
+                    <Plus /> Add Device
                   </Button>
                 }
               />
