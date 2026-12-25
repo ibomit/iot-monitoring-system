@@ -132,3 +132,8 @@
     @apply font-sans;
     }
 }
+
+/* Toasts must stay above dialog overlays (the dialog overlay is z-50). */
+[data-slot="toast-viewport"] {
+  z-index: 100;
+}

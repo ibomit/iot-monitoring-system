@@ -168,7 +168,7 @@ export async function deleteDevice(
   });
 
   if (!response.ok) {
-    throw new Error(`Failed to delete device: ${deviceUid}`);
+    throw await toApiError(response, "Failed to delete device")
   }
 
   return response.json();
