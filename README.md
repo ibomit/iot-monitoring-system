@@ -342,10 +342,10 @@ iot-monitoring-system/
 - [x] Time range selection for the charts (15 minutes to 30 days), backed by an averaging endpoint so long ranges are not cut off
 - [x] Login page with refresh tokens, protected dashboard routes, logout, and admin-only registration
 - [x] Authentication guards on the web and admin endpoints (the IoT endpoints stay public)
+- [x] Delete devices from the dashboard (admin only, with a confirmation)
 
 **Next**
 
-- [ ] Delete devices from the dashboard (the API endpoint exists)
 - [ ] Device authentication and secure device provisioning
 - [ ] Real sensors (DHT22, HC-SR04, PIR)
 
