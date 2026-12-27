@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import DateTime, Float, ForeignKey, Index, Integer, String
+from sqlalchemy import DateTime, Float, ForeignKey, Index, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -60,6 +60,10 @@ class Device(Base):
 
 class Sensor(Base):
     __tablename__ = "sensors"
+    __table_args__ = (
+        UniqueConstraint("device_id", "sensor_uid", name="uq_sensors_device_id_sensor_uid"),
+    )
+    
     id: Mapped[int] = mapped_column(
         Integer,
         primary_key=True,
@@ -67,8 +71,6 @@ class Sensor(Base):
     
     sensor_uid: Mapped[str] = mapped_column(
         String(100),
-        unique=True,
-        index=True
     )
     name: Mapped[str] = mapped_column(
         String(100)

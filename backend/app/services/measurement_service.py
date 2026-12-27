@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 
 from app import models
-from app.exceptions import BadRequestError, NotFoundError
+from app.exceptions import NotFoundError
 from app.schemas.measurement import MeasurementsCreate
 
 
@@ -80,6 +80,7 @@ def create_measurements(
         sensors = (
             db.query(models.Sensor)
             .filter(
+                models.Sensor.device_id == device.id,
                 models.Sensor.sensor_uid.in_(
                     sensor_uids
                 )
@@ -107,14 +108,6 @@ def create_measurements(
 
                 raise NotFoundError(
                     f"Sensor not found: {measurement.sensor_uid}"
-                )
-
-            # Verify sensor belongs to device
-            if sensor.device_id != device.id:
-
-                raise BadRequestError(
-                    f"Sensor {measurement.sensor_uid} "
-                    "does not belong to this device"
                 )
 
             db_measurement = models.Measurement(

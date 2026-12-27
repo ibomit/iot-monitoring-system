@@ -188,4 +188,5 @@ def sensor(client, device):
     return {
         "device_uid": device["device_uid"],
         "sensor_uid": "sensor-1",
+        "id": response.json()["sensor_id"],
     }

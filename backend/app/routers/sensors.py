@@ -14,17 +14,17 @@ router = APIRouter(
 )
 
 @router.get(
-    "/{sensor_uid}/measurements/latest",
+    "/{sensor_id}/measurements/latest",
     response_model=list[MeasurementResponse],
 )
 def get_latest_sensor_measurements(
-    sensor_uid: str,
+    sensor_id: int,
     db: DbSession,
     current_user: CurrentUser
 ):
-    sensor = sensor_service.get_sensor_by_uid(
+    sensor = sensor_service.get_sensor_by_id(
         db,
-        sensor_uid,
+        sensor_id,
     )
 
     if sensor is None:
@@ -40,11 +40,11 @@ def get_latest_sensor_measurements(
 
 
 @router.get(
-    "/{sensor_uid}/measurements",
+    "/{sensor_id}/measurements",
     response_model=list[MeasurementResponse],
 )
 def get_sensor_measurements(
-    sensor_uid: str,
+    sensor_id: int,
     db: DbSession,
     current_user: CurrentUser,
     limit: int = Query(
@@ -64,9 +64,9 @@ def get_sensor_measurements(
             status_code=400,
             detail="Start time must be before end time"
         )
-    sensor = sensor_service.get_sensor_by_uid(
+    sensor = sensor_service.get_sensor_by_id(
         db,
-        sensor_uid,
+        sensor_id,
     )
 
     if sensor is None:
@@ -84,11 +84,11 @@ def get_sensor_measurements(
     )
 
 @router.get(
-    "/{sensor_uid}/measurements/buckets",
+    "/{sensor_id}/measurements/buckets",
     response_model=list[MeasurementBucketResponse]
 )
 def get_sensor_measurement_buckets(
-    sensor_uid: str,
+    sensor_id: int,
     db: DbSession,
     current_user: CurrentUser,
     start: datetime,
@@ -101,7 +101,7 @@ def get_sensor_measurement_buckets(
 ):
     return sensor_service.get_sensor_measurement_buckets(
         db=db,
-        sensor_uid=sensor_uid,
+        sensor_id=sensor_id,
         start=start,
         end=end,
         max_points=max_points,

@@ -19,26 +19,20 @@ def get_sensors(
     )
 
 
-def get_sensor_by_uid(
+def get_sensor_by_id(
     db: Session,
-    sensor_uid: str,
+    sensor_id: int,
 ) -> models.Sensor | None:
-    return (
-        db.query(models.Sensor)
-        .filter(
-            models.Sensor.sensor_uid == sensor_uid
-        )
-        .first()
-    )
+    return db.get(models.Sensor, sensor_id)
 
 def get_sensor_measurement_buckets(
     db: Session,
-    sensor_uid: str,
+    sensor_id: int,
     start: datetime,
     end: datetime | None = None,
     max_points: int = 300
 ):
-    sensor = get_sensor_by_uid(db, sensor_uid)
+    sensor = get_sensor_by_id(db, sensor_id)
     if sensor is None:
         raise NotFoundError("Sensor not found")
 
@@ -145,11 +139,16 @@ def register_sensor(
         raise NotFoundError("Device not found")
 
     # Find sensor
-    sensor = get_sensor_by_uid(
-        db,
-        data.sensor_uid,
-    )
 
+    sensor  = (
+        db.query(models.Sensor)
+        .filter(
+            models.Sensor.device_id == device.id,
+            models.Sensor.sensor_uid == data.sensor_uid,
+        )
+        .first()
+        
+    )
     # Sensor doesn't exist -> create it
     if sensor is None:
         sensor = models.Sensor(
@@ -164,12 +163,6 @@ def register_sensor(
         db.refresh(sensor)
 
         return sensor, True
-
-    # Sensor exists but belongs to another device
-    if sensor.device_id != device.id:
-        raise BadRequestError(
-            "Sensor UID already belongs to another device"
-        )
 
     # Sensor already exists on this device
     return sensor, False

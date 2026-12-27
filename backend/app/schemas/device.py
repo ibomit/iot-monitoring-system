@@ -27,6 +27,7 @@ class DeviceDeleteResponse(BaseModel):
     message: str
     
 class SensorDashboardResponse(BaseModel):
+    id: int
     sensor_uid: str
     name: str
     sensor_type: str
