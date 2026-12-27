@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   backend:
@@ -84,3 +85,22 @@ jobs:
 
       - name: Build frontend image
         run: docker build ./frontend
+
+  firmware:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: firmware
+    
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      
+      - run: pip install platformio
+
+      - run: cp include/secrets.h.example include/secrets.h
+      - run: pio run
