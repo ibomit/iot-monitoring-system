@@ -49,7 +49,7 @@ function SensorCard({
                 const end = new Date()
                 const start = new Date(end.getTime() - RANGES[range].ms)
                 const buckets = await getSensorMeasurementBuckets(
-                    sensor.sensor_uid,
+                    sensor.id,
                     start.toISOString(),
                     end.toISOString(),
                     MAX_POINTS
@@ -84,7 +84,7 @@ function SensorCard({
             cancelled = true
             window.clearTimeout(timeoutId)
         }
-    }, [sensor.sensor_uid, range])
+    }, [sensor.id, range])
 
     return (
         <div

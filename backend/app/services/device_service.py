@@ -104,6 +104,7 @@ def get_device_dashboard(
     for sensor in device.sensors:
         sensors.append(
             {
+                "id": sensor.id,
                 "sensor_uid": sensor.sensor_uid,
                 "name": sensor.name,
                 "sensor_type": sensor.sensor_type,

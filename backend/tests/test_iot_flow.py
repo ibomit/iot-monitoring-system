@@ -58,18 +58,19 @@ def test_register_sensor_for_unknown_device_returns_404(client):
     assert response.json()["detail"] == "Device not found"
 
 
-def test_register_sensor_owned_by_another_device_returns_400(client, device, admin_headers):
+def test_register_same_sensor_uid_on_two_devices(client, device, admin_headers):
     client.post(
         "/api/devices",
         json={"device_uid": "dev-2", "name": "Second", "location": "Lab"},
         headers=admin_headers,
     )
-    register_sensor(client, device["device_uid"], "shared-sensor")
+    first = register_sensor(client, device["device_uid"], "shared-sensor")
 
-    response = register_sensor(client, "dev-2", "shared-sensor")
+    second = register_sensor(client, "dev-2", "shared-sensor")
 
-    assert response.status_code == 400
-    assert response.json()["detail"] == "Sensor UID already belongs to another device"
+    assert second.status_code == 200
+    assert second.json()["message"] == "Sensor registered"
+    assert second.json()["sensor_id"] != first.json()["sensor_id"]
 
 
 # --- measurements ----------------------------------------------------------
@@ -111,7 +112,7 @@ def test_post_measurements_for_unknown_sensor_returns_404(client, device):
     assert response.json()["detail"] == "Sensor not found: nope"
 
 
-def test_post_measurements_for_sensor_of_other_device_returns_400(client, sensor, admin_headers):
+def test_post_measurements_for_sensor_of_other_device_returns_404(client, sensor, admin_headers):
     client.post(
         "/api/devices",
         json={"device_uid": "dev-2", "name": "Second", "location": "Lab"},
@@ -120,10 +121,31 @@ def test_post_measurements_for_sensor_of_other_device_returns_400(client, sensor
 
     response = post_measurements(client, "dev-2", [measurement(sensor["sensor_uid"])])
 
-    assert response.status_code == 400
-    assert response.json()["detail"] == (
-        f"Sensor {sensor['sensor_uid']} does not belong to this device"
+    assert response.status_code == 404
+    assert response.json()["detail"] == f"Sensor not found: {sensor['sensor_uid']}"
+
+
+def test_same_sensor_uid_keeps_measurements_per_device(client, device, admin_headers):
+    # Two boards with the same firmware send the same sensor UID.
+    client.post(
+        "/api/devices",
+        json={"device_uid": "dev-2", "name": "Second", "location": "Lab"},
+        headers=admin_headers,
     )
+    first = register_sensor(client, device["device_uid"], "shared-sensor").json()
+    second = register_sensor(client, "dev-2", "shared-sensor").json()
+
+    post_measurements(client, device["device_uid"], [measurement("shared-sensor", 1.0)])
+    post_measurements(client, "dev-2", [measurement("shared-sensor", 2.0)])
+
+    def values(sensor_id):
+        response = client.get(
+            f"/api/sensors/{sensor_id}/measurements", headers=admin_headers
+        )
+        return [m["value"] for m in response.json()]
+
+    assert values(first["sensor_id"]) == [1.0]
+    assert values(second["sensor_id"]) == [2.0]
 
 
 def test_post_measurements_is_all_or_nothing(client, sensor, db):
@@ -187,7 +209,7 @@ def test_latest_measurements_return_one_row_when_timestamps_tie(client, db, sens
     db.commit()
 
     device_url = f"/api/devices/{sensor['device_uid']}"
-    sensor_url = f"/api/sensors/{sensor['sensor_uid']}"
+    sensor_url = f"/api/sensors/{sensor['id']}"
 
     device_latest = client.get(f"{device_url}/measurements/latest", headers=admin_headers).json()
     sensor_latest = client.get(f"{sensor_url}/measurements/latest", headers=admin_headers).json()
@@ -206,7 +228,7 @@ def test_sensor_measurements_respect_limit_and_order(client, sensor, admin_heade
         )
 
     response = client.get(
-        f"/api/sensors/{sensor['sensor_uid']}/measurements",
+        f"/api/sensors/{sensor['id']}/measurements",
         params={"limit": 2},
         headers=admin_headers,
     )
@@ -217,7 +239,7 @@ def test_sensor_measurements_respect_limit_and_order(client, sensor, admin_heade
 
 def test_sensor_measurements_reject_inverted_time_range(client, sensor, admin_headers):
     response = client.get(
-        f"/api/sensors/{sensor['sensor_uid']}/measurements",
+        f"/api/sensors/{sensor['id']}/measurements",
         params={"start": "2026-10-02T00:00:00Z", "end": "2026-10-01T00:00:00Z"},
         headers=admin_headers,
     )
@@ -242,15 +264,10 @@ def test_list_measurements_is_limited(client, sensor, admin_headers):
 # --- measurement buckets (averages over time, used by the charts) ----------
 
 
-def add_measurement(db, sensor_uid, metric, value, created_at):
-    sensor_row = (
-        db.query(models.Sensor)
-        .filter(models.Sensor.sensor_uid == sensor_uid)
-        .one()
-    )
+def add_measurement(db, sensor_id, metric, value, created_at):
     db.add(
         models.Measurement(
-            sensor_id=sensor_row.id,
+            sensor_id=sensor_id,
             metric=metric,
             value=value,
             unit="u",
@@ -262,16 +279,16 @@ def add_measurement(db, sensor_uid, metric, value, created_at):
 
 def test_buckets_average_every_metric_per_time_bucket(client, db, sensor, admin_headers):
     base = models.utcnow().replace(microsecond=0) - timedelta(hours=1)
-    uid = sensor["sensor_uid"]
+    sensor_id = sensor["id"]
 
-    add_measurement(db, uid, "temperature", 10.0, base + timedelta(seconds=10))
-    add_measurement(db, uid, "temperature", 20.0, base + timedelta(seconds=20))
-    add_measurement(db, uid, "temperature", 30.0, base + timedelta(seconds=70))
-    add_measurement(db, uid, "humidity", 50.0, base + timedelta(seconds=15))
+    add_measurement(db, sensor_id, "temperature", 10.0, base + timedelta(seconds=10))
+    add_measurement(db, sensor_id, "temperature", 20.0, base + timedelta(seconds=20))
+    add_measurement(db, sensor_id, "temperature", 30.0, base + timedelta(seconds=70))
+    add_measurement(db, sensor_id, "humidity", 50.0, base + timedelta(seconds=15))
 
     # 600 seconds with at most 10 points gives buckets of 60 seconds
     response = client.get(
-        f"/api/sensors/{uid}/measurements/buckets",
+        f"/api/sensors/{sensor_id}/measurements/buckets",
         params={
             "start": base.isoformat(),
             "end": (base + timedelta(seconds=600)).isoformat(),
@@ -298,13 +315,13 @@ def test_buckets_average_every_metric_per_time_bucket(client, db, sensor, admin_
 
 
 def test_buckets_end_defaults_to_now(client, db, sensor, admin_headers):
-    uid = sensor["sensor_uid"]
+    sensor_id = sensor["id"]
     add_measurement(
-        db, uid, "temperature", 21.0, models.utcnow() - timedelta(minutes=5)
+        db, sensor_id, "temperature", 21.0, models.utcnow() - timedelta(minutes=5)
     )
 
     response = client.get(
-        f"/api/sensors/{uid}/measurements/buckets",
+        f"/api/sensors/{sensor_id}/measurements/buckets",
         params={"start": (models.utcnow() - timedelta(hours=1)).isoformat()},
         headers=admin_headers,
     )
@@ -315,7 +332,7 @@ def test_buckets_end_defaults_to_now(client, db, sensor, admin_headers):
 
 def test_buckets_of_a_range_without_data_are_empty(client, sensor, admin_headers):
     response = client.get(
-        f"/api/sensors/{sensor['sensor_uid']}/measurements/buckets",
+        f"/api/sensors/{sensor['id']}/measurements/buckets",
         params={"start": (models.utcnow() - timedelta(hours=1)).isoformat()},
         headers=admin_headers,
     )
@@ -326,7 +343,7 @@ def test_buckets_of_a_range_without_data_are_empty(client, sensor, admin_headers
 
 def test_buckets_reject_start_after_end(client, sensor, admin_headers):
     response = client.get(
-        f"/api/sensors/{sensor['sensor_uid']}/measurements/buckets",
+        f"/api/sensors/{sensor['id']}/measurements/buckets",
         params={"start": "2026-10-02T00:00:00Z", "end": "2026-10-01T00:00:00Z"},
         headers=admin_headers,
     )
@@ -337,7 +354,7 @@ def test_buckets_reject_start_after_end(client, sensor, admin_headers):
 
 def test_buckets_for_unknown_sensor_return_404(client, admin_headers):
     response = client.get(
-        "/api/sensors/missing/measurements/buckets",
+        "/api/sensors/999999/measurements/buckets",
         params={"start": "2026-10-01T00:00:00Z"},
         headers=admin_headers,
     )
@@ -347,7 +364,7 @@ def test_buckets_for_unknown_sensor_return_404(client, admin_headers):
 
 
 def test_buckets_validate_the_parameters(client, sensor, admin_headers):
-    url = f"/api/sensors/{sensor['sensor_uid']}/measurements/buckets"
+    url = f"/api/sensors/{sensor['id']}/measurements/buckets"
     start = "2026-10-01T00:00:00Z"
 
     assert client.get(url, headers=admin_headers).status_code == 422

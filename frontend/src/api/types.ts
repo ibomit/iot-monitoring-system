@@ -10,6 +10,7 @@ export interface IDevice {
 
 export type DeviceStatus = "online" | "offline" | "unknown";
 export interface ISensor {
+  id: number
   sensor_uid: string;
   name: string;
   sensor_type: string;

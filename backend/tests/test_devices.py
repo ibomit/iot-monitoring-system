@@ -130,9 +130,9 @@ GUARDED_GETS = [
     "/api/devices/dev-1/sensors",
     "/api/devices/dev-1/measurements/latest",
     "/api/sensors",
-    "/api/sensors/sensor-1/measurements",
-    "/api/sensors/sensor-1/measurements/latest",
-    "/api/sensors/sensor-1/measurements/buckets?start=2026-10-01T00:00:00Z",
+    "/api/sensors/1/measurements",
+    "/api/sensors/1/measurements/latest",
+    "/api/sensors/1/measurements/buckets?start=2026-10-01T00:00:00Z",
     "/api/measurements",
 ]
 
