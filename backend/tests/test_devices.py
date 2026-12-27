@@ -3,6 +3,7 @@ from datetime import datetime
 import pytest
 
 from app import models
+from app.services import device_service
 
 
 def test_create_device(client, admin_headers):
@@ -121,6 +122,21 @@ def test_dashboard_lists_sensors_with_latest_measurements(client, sensor, admin_
 
     latest = body["sensors"][0]["latest_measurements"]
     assert [m["value"] for m in latest] == [25.0]
+
+
+def test_create_device_race_returns_409(client, device, admin_headers, monkeypatch):
+    # Two simultaneous requests can both pass the "does it exist?" check.
+    # Make the check find nothing, so the insert hits the unique constraint.
+    monkeypatch.setattr(device_service, "get_device_by_uid", lambda db, device_uid: None)
+
+    response = client.post(
+        "/api/devices",
+        json={"device_uid": device["device_uid"], "name": "Again", "location": "Lab"},
+        headers=admin_headers,
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "Device with this UID already exists."
 
 
 GUARDED_GETS = [

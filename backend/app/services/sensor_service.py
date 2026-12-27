@@ -2,6 +2,7 @@ import math
 from datetime import datetime, timedelta
 
 from sqlalchemy import func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import models
@@ -13,10 +14,7 @@ from app.services import measurement_service
 def get_sensors(
     db: Session,
 ):
-    return (
-        db.query(models.Sensor)
-        .all()
-    )
+    return db.query(models.Sensor).all()
 
 
 def get_sensor_by_id(
@@ -25,16 +23,41 @@ def get_sensor_by_id(
 ) -> models.Sensor | None:
     return db.get(models.Sensor, sensor_id)
 
+
+def get_sensor_by_device_and_uid(
+    db: Session,
+    device_id: int,
+    sensor_uid: str,
+) -> models.Sensor | None:
+    return (
+        db.query(models.Sensor)
+        .filter(
+            models.Sensor.device_id == device_id, models.Sensor.sensor_uid == sensor_uid
+        )
+        .first()
+    )
+
+
+def get_sensor_or_raise(
+    db: Session,
+    sensor_id: int,
+) -> models.Sensor:
+    sensor = get_sensor_by_id(db, sensor_id)
+
+    if sensor is None:
+        raise NotFoundError("Sensor not found")
+
+    return sensor
+
+
 def get_sensor_measurement_buckets(
     db: Session,
     sensor_id: int,
     start: datetime,
     end: datetime | None = None,
-    max_points: int = 300
+    max_points: int = 300,
 ):
-    sensor = get_sensor_by_id(db, sensor_id)
-    if sensor is None:
-        raise NotFoundError("Sensor not found")
+    sensor = get_sensor_or_raise(db, sensor_id)
 
     if end is None:
         end = models.utcnow()
@@ -84,33 +107,20 @@ def get_sensor_measurements(
     sensor_id: int,
     limit: int = 100,
     start: datetime | None = None,
-    end: datetime | None = None
+    end: datetime | None = None,
 ):
-    query = (
-        db.query(models.Measurement)
-        .filter(
-            models.Measurement.sensor_id == sensor_id
-        )
+    query = db.query(models.Measurement).filter(
+        models.Measurement.sensor_id == sensor_id
     )
 
     if start is not None:
-        query = query.filter(
-            models.Measurement.created_at >= start
-        )
-    
-    if end is not None:
-        query = query.filter(
-            models.Measurement.created_at <= end
-        )
+        query = query.filter(models.Measurement.created_at >= start)
 
-    return (
-        query
-        .order_by(
-            models.Measurement.created_at.desc()
-        )
-        .limit(limit)
-        .all()
-    )
+    if end is not None:
+        query = query.filter(models.Measurement.created_at <= end)
+
+    return query.order_by(models.Measurement.created_at.desc()).limit(limit).all()
+
 
 def get_latest_measurements(
     db: Session,
@@ -129,9 +139,7 @@ def register_sensor(
     # Find device
     device = (
         db.query(models.Device)
-        .filter(
-            models.Device.device_uid == data.device_uid
-        )
+        .filter(models.Device.device_uid == data.device_uid)
         .first()
     )
 
@@ -140,15 +148,8 @@ def register_sensor(
 
     # Find sensor
 
-    sensor  = (
-        db.query(models.Sensor)
-        .filter(
-            models.Sensor.device_id == device.id,
-            models.Sensor.sensor_uid == data.sensor_uid,
-        )
-        .first()
-        
-    )
+    sensor = get_sensor_by_device_and_uid(db, device.id, data.sensor_uid)
+
     # Sensor doesn't exist -> create it
     if sensor is None:
         sensor = models.Sensor(
@@ -159,9 +160,15 @@ def register_sensor(
         )
 
         db.add(sensor)
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            existing = get_sensor_by_device_and_uid(db, device.id, data.sensor_uid)
+            if existing is None:
+                raise
+            return existing, False
         db.refresh(sensor)
-
         return sensor, True
 
     # Sensor already exists on this device

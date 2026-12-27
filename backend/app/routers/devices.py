@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, status
 
 from app.security.dependencies import AdminUser, CurrentUser
 from app.dependencies import DbSession
@@ -48,16 +48,10 @@ def get_device_dashboard(
     db: DbSession,
     current_user: CurrentUser
 ):
-    device = device_service.get_device_by_uid(
+    device = device_service.get_device_or_raise(
         db=db,
         device_uid=device_uid
     )
-
-    if device is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Device not found"
-        )
     return device_service.get_device_dashboard(
         db=db,
         device=device
@@ -72,16 +66,10 @@ def get_device_sensors(
     db: DbSession,
     current_user: CurrentUser
 ):
-    device = device_service.get_device_by_uid(
+    device = device_service.get_device_or_raise(
         db,
         device_uid,
     )
-
-    if device is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Device not found",
-        )
 
     return device.sensors
 
@@ -95,16 +83,10 @@ def get_latest_device_measurements(
     db: DbSession,
     current_user: CurrentUser
 ):
-    device = device_service.get_device_by_uid(
+    device = device_service.get_device_or_raise(
         db=db,
         device_uid=device_uid,
     )
-
-    if device is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Device not found",
-        )
 
     return device_service.get_latest_device_measurements(
         db=db,
@@ -121,16 +103,10 @@ def get_device(
     db: DbSession,
     current_user: CurrentUser
 ):
-    device = device_service.get_device_by_uid(
+    device = device_service.get_device_or_raise(
         db,
         device_uid,
     )
-
-    if device is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Device not found",
-        )
 
     return device
 
@@ -144,16 +120,10 @@ def delete_device(
     db: DbSession,
     current_user: AdminUser
 ):
-    device = device_service.get_device_by_uid(
+    device = device_service.get_device_or_raise(
         db=db,
         device_uid=device_uid,
     )
-
-    if device is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Device not found",
-        )
 
     device_service.delete_device(
         db=db,

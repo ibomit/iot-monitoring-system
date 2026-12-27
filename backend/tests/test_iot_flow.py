@@ -7,6 +7,7 @@ devices in the field.
 from datetime import datetime, timedelta
 
 from app import models
+from app.services import sensor_service
 
 
 def measurement(sensor_uid, value=21.5, metric="temperature", unit="celsius"):
@@ -49,6 +50,30 @@ def test_register_sensor_is_idempotent(client, device):
     assert second.status_code == 200
     assert second.json()["message"] == "Sensor already registered"
     assert second.json()["sensor_id"] == first.json()["sensor_id"]
+
+
+def test_register_sensor_race_returns_the_existing_sensor(client, sensor, monkeypatch):
+    # Two requests register the same sensor at once. The first lookup finds
+    # nothing, so the insert hits the unique constraint.
+    real_lookup = sensor_service.get_sensor_by_device_and_uid
+    calls = []
+
+    def lookup(db, device_id, sensor_uid):
+        calls.append(sensor_uid)
+        if len(calls) == 1:
+            return None
+        return real_lookup(db, device_id, sensor_uid)
+
+    monkeypatch.setattr(sensor_service, "get_sensor_by_device_and_uid", lookup)
+
+    response = register_sensor(client, sensor["device_uid"], sensor["sensor_uid"])
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "message": "Sensor already registered",
+        "sensor_id": sensor["id"],
+    }
+    assert len(calls) == 2
 
 
 def test_register_sensor_for_unknown_device_returns_404(client):

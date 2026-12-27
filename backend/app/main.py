@@ -1,12 +1,9 @@
 import os
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
 
-from app import models
-from app.database import SessionLocal
 from app.exceptions import (
     BadRequestError,
     ConflictError,
