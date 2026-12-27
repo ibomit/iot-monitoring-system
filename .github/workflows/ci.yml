@@ -97,11 +97,9 @@ jobs:
 
       - uses: actions/setup-python@v6
         with:
-          python-version: 3.13
+          python-version: "3.13"
       
       - run: pip install platformio
 
-      - run: cp include/secrets.h.example
-          include/secrets.h
+      - run: cp include/secrets.h.example include/secrets.h
       - run: pio run
-        
