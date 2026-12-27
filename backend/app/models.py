@@ -50,9 +50,6 @@ class Device(Base):
 
         return "offline"
 
-    # measurements: Mapped[list["Measurement"]] = relationship(
-    #     back_populates="device"
-    # )
     sensors: Mapped[list["Sensor"]] = relationship(
         back_populates="device",
         cascade="all, delete-orphan",

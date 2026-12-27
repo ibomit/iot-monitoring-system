@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from app import models
-from app.exceptions import ConflictError
+from app.exceptions import ConflictError, NotFoundError
 from app.schemas.device import DeviceCreate
 from app.services import measurement_service
 
@@ -16,7 +16,7 @@ def get_devices(db: Session):
 def get_device_by_uid(
     db: Session,
     device_uid: str
-) -> models.Device:
+) -> models.Device | None:
 
     return (
         db.query(models.Device)
@@ -26,6 +26,17 @@ def get_device_by_uid(
         .first()
     )
 
+def get_device_or_raise(
+    db: Session,
+    device_uid: str
+) -> models.Device:
+
+    device = get_device_by_uid(db, device_uid)
+
+    if device is None:
+        raise NotFoundError("Device not found")
+
+    return device
 
 def create_device(
     db: Session,
@@ -47,7 +58,11 @@ def create_device(
     )
 
     db.add(device)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise ConflictError("Device with this UID already exists.")
     db.refresh(device)
 
     return device

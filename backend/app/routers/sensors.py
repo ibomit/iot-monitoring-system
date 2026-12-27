@@ -22,16 +22,10 @@ def get_latest_sensor_measurements(
     db: DbSession,
     current_user: CurrentUser
 ):
-    sensor = sensor_service.get_sensor_by_id(
+    sensor = sensor_service.get_sensor_or_raise(
         db,
         sensor_id,
     )
-
-    if sensor is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Sensor not found",
-        )
 
     return sensor_service.get_latest_measurements(
         db,
@@ -64,16 +58,10 @@ def get_sensor_measurements(
             status_code=400,
             detail="Start time must be before end time"
         )
-    sensor = sensor_service.get_sensor_by_id(
+    sensor = sensor_service.get_sensor_or_raise(
         db,
         sensor_id,
     )
-
-    if sensor is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Sensor not found",
-        )
 
     return sensor_service.get_sensor_measurements(
         db,
@@ -141,4 +129,5 @@ def get_sensors(
     current_user: CurrentUser
     ):
     return sensor_service.get_sensors(db)
+
 
