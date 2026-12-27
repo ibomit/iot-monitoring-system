@@ -248,7 +248,7 @@ function DeviceDashboard() {
               <div className="dashboard-sensor-grid">
                 {dashboard.sensors.map((sensor) => (
                   <SensorCard
-                    key={sensor.sensor_uid}
+                    key={sensor.id}
                     sensor={sensor}
                     range={range}
                   />

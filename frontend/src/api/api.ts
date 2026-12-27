@@ -202,9 +202,9 @@ export async function getDeviceDashboard(
 }
 
 export async function getLatestSensorMeasurements(
-  sensorUid: string,
+  sensorId: number,
 ): Promise<IMeasurement[]> {
-  const response = await apiFetch(`/api/sensors/${encodeURIComponent(sensorUid)}/measurements/latest`,
+  const response = await apiFetch(`/api/sensors/${encodeURIComponent(sensorId)}/measurements/latest`,
   );
 
   if (!response.ok) {
@@ -220,7 +220,7 @@ export async function getLatestSensorMeasurements(
 }
 
 export async function getSensorMeasurements(
-  sensorUid: string,
+  sensorId: number,
   limit: number = 100,
   start: string | null = null,
   end: string | null = null,
@@ -235,7 +235,7 @@ export async function getSensorMeasurements(
     params.set("end", end);
   }
 
-  const response = await apiFetch(`/api/sensors/${encodeURIComponent(sensorUid)}/measurements?${params}`,
+  const response = await apiFetch(`/api/sensors/${encodeURIComponent(sensorId)}/measurements?${params}`,
   );
 
   if (!response.ok) {
@@ -251,7 +251,7 @@ export async function getSensorMeasurements(
 }
 
 export async function getSensorMeasurementBuckets(
-  sensorUid: string,
+  sensorId: number,
   start: string,
   end: string | null = null,
   maxPoints: number = 300,
@@ -266,7 +266,7 @@ export async function getSensorMeasurementBuckets(
     params.set("end", end);
   }
 
-  const response = await apiFetch(`/api/sensors/${encodeURIComponent(sensorUid)}/measurements/buckets?${params}`,
+  const response = await apiFetch(`/api/sensors/${encodeURIComponent(sensorId)}/measurements/buckets?${params}`,
   );
 
   if (!response.ok) {
