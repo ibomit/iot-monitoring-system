@@ -51,9 +51,8 @@ function Devices() {
       const data = await getDevices();
       setDevices(data);
       setError(null);
-    } catch (err) {
+    } catch {
       setError("Failed to load devices...");
-      console.log(err);
     } finally {
       setLoading(false);
     }
@@ -70,10 +69,9 @@ function Devices() {
           setDevices(data);
           setError(null);
         }
-      } catch (err) {
+      } catch {
         if (!cancelled) {
           setError("Failed to load devices...");
-          console.log(err);
         }
       } finally {
         if (!cancelled) {
@@ -98,21 +96,16 @@ function Devices() {
     event: React.FormEvent<HTMLFormElement>,
   ) {
     event.preventDefault();
-    console.log("Form submitted");
     const formData = new FormData(event.currentTarget);
 
     const device_name = formData.get("device_name") as string;
     const device_uid = formData.get("device_uid") as string;
     const device_location = formData.get("device_location") as string;
 
-    console.log("Adding device:", { device_name, device_uid, device_location });
-
     setSubmitting(true);
     try {
       await createDevice(device_name, device_uid, device_location);
     } catch (err) {
-      console.error("Failed to create device:", err);
-
       // Keep the dialog open so the user can fix the input
       if (err instanceof Error && "status" in err && err.status === 409) {
         toast.add({
@@ -140,15 +133,6 @@ function Devices() {
     setDialogOpen(false);
     await loadDevices();
   }
-
-  // async function handleDeleteDevice(event: React.SubmitEvent<HTMLFormElement>) {
-  //     event.preventDefault()
-  //     const formData = new FormData(event.currentTarget)
-  //     const deviceUid = formData.get('device_uid') as string
-  //     console.log('Deleting device:', { deviceUid })
-  //     const response: Promise<DeviceDeleteResponse> = deleteDevice(deviceUid)
-  //     console.log('Response:', { response })
-  // }
 
   return (
     <div className="devices-page">

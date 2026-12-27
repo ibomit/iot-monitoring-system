@@ -4,7 +4,7 @@
 
 An end-to-end IoT monitoring system. ESP32 devices (or a Python simulator) send sensor measurements over HTTP to a FastAPI backend, which stores them in PostgreSQL and serves a React dashboard.
 
-> **Status:** under active development. Devices, sensors and measurements work end to end, and the dashboard lists devices and their sensors, with the latest values and live graphs over a selectable time range (15 minutes to 30 days). The dashboard has a login page; the API endpoints are not protected yet (see the Roadmap below).
+> **Status:** under active development. Devices, sensors and measurements work end to end, and the dashboard lists devices and their sensors, with the latest values and live graphs over a selectable time range (15 minutes to 30 days). The dashboard requires a login, and the ESP32 and simulator endpoints stay public (see Access control below).
 
 Built as a personal full-stack and IoT portfolio project.
 
@@ -353,6 +353,10 @@ iot-monitoring-system/
 
 - [ ] Pagination for the device and sensor lists
 - [ ] A health check that also verifies the database
+
+## 📄 License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE).
 
 ## 👨‍💻 Author
 

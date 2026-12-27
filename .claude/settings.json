@@ -26,7 +26,8 @@
       "Read(./**/*.sqlite)",
       "Read(./**/*.sqlite3)",
       "Read(./**/*.db)",
-      "Read(./**/*.log)"
+      "Read(./**/*.log)",
+      "Read(./firmware/include/secrets.h)"
     ]
   }
 }
